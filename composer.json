@@ -1,0 +1,5 @@
+{
+    "require": {
+        "hypertech/paysuite-php-sdk": "^2.3"
+    }
+}
