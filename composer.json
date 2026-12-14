@@ -1,5 +1,29 @@
 {
+    "name": "paysuite/paysuite-paid-memberships-pro",
+    "description": "PaySuite payment gateway for Paid Memberships Pro",
+    "type": "wordpress-plugin",
+    "license": "GPL-3.0-or-later",
     "require": {
+        "php": ">=7.4",
         "hypertech/paysuite-php-sdk": "^2.3"
+    },
+    "require-dev": {
+        "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+        "wp-coding-standards/wpcs": "^3.0",
+        "phpcompatibility/phpcompatibility-wp": "^2.1",
+        "phpunit/phpunit": "^9.6",
+        "yoast/phpunit-polyfills": "^2.0",
+        "brain/monkey": "^2.6"
+    },
+    "config": {
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        },
+        "optimize-autoloader": true
+    },
+    "scripts": {
+        "lint": "phpcs",
+        "lint:fix": "phpcbf",
+        "test": "phpunit"
     }
 }

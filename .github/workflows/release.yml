@@ -1,0 +1,61 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring
+          coverage: none
+          tools: composer
+
+      - uses: ramsey/composer-install@v3
+
+      - name: Correr testes antes de publicar
+        run: composer test
+
+      - name: Verificar que a tag coincide com a versão do plugin
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          VERSION=$(grep -m1 -E '^[[:space:]/*#]*Version:' paysuite-payment-gateway.php | sed -E 's/^.*Version:[[:space:]]*//' | tr -d '[:space:]' || true)
+          STABLE=$(grep -m1 -E '^Stable tag:' readme.txt | sed -E 's/^Stable tag:[[:space:]]*//' | tr -d '[:space:]' || true)
+          echo "tag=$TAG plugin=$VERSION readme=$STABLE"
+          if [ -z "$VERSION" ]; then
+            echo "::error::Nenhuma linha 'Version:' em paysuite-payment-gateway.php."
+            exit 1
+          fi
+          test "$TAG" = "$VERSION" || { echo "::error::A tag ($TAG) não coincide com o Version do plugin ($VERSION)"; exit 1; }
+          test "$TAG" = "$STABLE" || { echo "::error::A tag ($TAG) não coincide com o Stable tag do readme.txt ($STABLE)"; exit 1; }
+
+      - name: Instalar só dependências de produção
+        run: composer install --no-dev --optimize-autoloader --no-interaction
+
+      - name: Construir o zip
+        run: |
+          SLUG=paysuite-payment-gateway-for-paid-memberships-pro
+          mkdir -p build/$SLUG
+          rsync -a ./ build/$SLUG/ \
+            --exclude '.git' --exclude '.github' --exclude 'tests' \
+            --exclude 'build' --exclude '/composer.*' \
+            --exclude 'phpunit.xml.dist' --exclude 'phpcs.xml.dist' \
+            --exclude '.gitignore' --exclude '.phpunit.cache' \
+            --exclude '.phpunit.result.cache' --exclude 'README.md'
+          cd build && zip -r ../$SLUG.zip $SLUG
+
+      - name: Publicar release no GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          files: paysuite-payment-gateway-for-paid-memberships-pro.zip
+          generate_release_notes: true
