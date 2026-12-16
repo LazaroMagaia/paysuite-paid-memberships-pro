@@ -8,7 +8,7 @@ Accept payments for your [Paid Memberships Pro](https://www.paidmembershipspro.c
 - Adds the **Mozambican Metical (MZN)** currency to PMPro.
 - Redirects customers to the PaySuite hosted checkout and activates the membership automatically after payment.
 - Secure webhook handling with **HMAC-SHA256 signature verification**.
-- Verifies the paid amount and payment ID against the PMPro order before activating a membership.
+- Verifies the paid amount, currency (MZN) and payment ID against the PMPro order before activating a membership.
 - Idempotent order completion: repeated webhooks never activate a membership twice.
 - Falls back to checking the payment status when the customer returns to your site, in case the webhook is delayed.
 - Creates (or reuses) a **PaySuite contact** for each member and links it to the payment.
@@ -56,7 +56,7 @@ Accept payments for your [Paid Memberships Pro](https://www.paidmembershipspro.c
 1. The customer chooses a membership level and submits the PMPro checkout form.
 2. The plugin creates a pending PMPro order and a PaySuite payment request, then redirects the customer to the PaySuite checkout page.
 3. After paying, PaySuite sends a `payment.success` or `payment.failed` webhook to your site.
-4. The plugin validates the signature, order reference, payment ID and amount, then activates the membership and sends the PMPro confirmation emails.
+4. The plugin validates the signature, order reference, payment ID, amount and currency, then activates the membership and sends the PMPro confirmation emails.
 5. The customer is sent back to your site. If the webhook has not arrived yet, the plugin checks the payment status directly with PaySuite.
 
 ### PaySuite contacts
@@ -95,6 +95,6 @@ For plugin or payment questions, contact PaySuite at [suporte@paysuite.co.mz](ma
 
 ## License
 
-Licensed under the [GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.html).
+GPL-3.0-or-later. See the [LICENSE](LICENSE) file.
 
 Copyright 2023-2026 PaySuite.

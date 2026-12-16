@@ -31,7 +31,9 @@ function paysuite_pmpro_init() {
 	 */
 	load_plugin_textdomain( 'paysuite-payment-gateway', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
 
-	require_once PAYSUITE_PMPRO_DIR . 'vendor/autoload.php';
+	if ( file_exists( PAYSUITE_PMPRO_DIR . 'vendor/autoload.php' ) ) {
+		require_once PAYSUITE_PMPRO_DIR . 'vendor/autoload.php';
+	}
 	require_once PAYSUITE_PMPRO_DIR . 'includes/class-pmprogateway-paysuite.php';
 }
 

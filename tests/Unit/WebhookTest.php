@@ -12,7 +12,7 @@ class WebhookTest extends PluginTestCase
     {
         parent::setUp();
 
-        $this->options(array('paysuite_webhook_secret' => self::SECRET));
+        $this->options(array('paysuite_webhook_secret' => self::SECRET, 'currency' => 'MZN'));
         Functions\when('current_time')->justReturn('2026-01-01 00:00:00');
         Functions\when('get_userdata')->justReturn(false);
     }
@@ -175,5 +175,43 @@ class WebhookTest extends PluginTestCase
         $this->handle($body);
 
         $this->assertSame('error', MemberOrder::$last_saved->status);
+    }
+
+    public function test_does_not_activate_when_store_currency_is_not_mzn(): void
+    {
+        $this->options(array('paysuite_webhook_secret' => self::SECRET, 'currency' => 'USD'));
+        $this->make_order();
+        Functions\expect('pmpro_changeMembershipLevel')->never();
+
+        $this->assertSame('failed', $this->handle($this->success_body())->data['status']);
+    }
+
+    public function test_does_not_activate_when_payload_currency_is_not_mzn(): void
+    {
+        $this->make_order();
+        Functions\expect('pmpro_changeMembershipLevel')->never();
+
+        $response = $this->handle($this->success_body(array('currency' => 'USD')));
+
+        $this->assertSame('failed', $response->data['status']);
+    }
+
+    public function test_does_not_reactivate_refunded_order(): void
+    {
+        $this->make_order(array('status' => 'refunded'));
+        Functions\expect('pmpro_changeMembershipLevel')->never();
+
+        $this->handle($this->success_body());
+
+        $this->assertNull(MemberOrder::$last_saved);
+    }
+
+    public function test_payment_without_amount_does_not_match(): void
+    {
+        $order = new MemberOrder();
+        $order->total = '500.00';
+
+        $this->assertFalse(PMProGateway_paysuite::paysuite_payment_matches($order, array()));
+        $this->assertTrue(PMProGateway_paysuite::paysuite_payment_matches($order, array('amount' => 500)));
     }
 }

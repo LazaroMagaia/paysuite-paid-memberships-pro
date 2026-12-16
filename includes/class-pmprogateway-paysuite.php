@@ -411,8 +411,8 @@ class PMProGateway_paysuite extends PMProGateway {
 		}
 
 		if ( 'payment.success' === $event ) {
-			if ( abs( (float) ( $data['amount'] ?? 0 ) - (float) $morder->total ) > 0.001 ) {
-				paysuite_pmpro_log( 'Amount mismatch on order ' . $morder->code );
+			if ( ! self::paysuite_payment_matches( $morder, $data ) ) {
+				paysuite_pmpro_log( 'Amount or currency mismatch on order ' . $morder->code );
 				return new WP_REST_Response( array( 'status' => 'failed' ), 200 );
 			}
 			self::paysuite_complete_order( $morder );
@@ -422,6 +422,26 @@ class PMProGateway_paysuite extends PMProGateway {
 		}
 
 		return new WP_REST_Response( array( 'status' => 'success' ), 200 );
+	}
+
+	/**
+	 * O valor tem de ser igual ao da ordem e a moeda tem de ser MZN.
+	 * O webhook da PaySuite não envia a moeda; se vier, também é validada.
+	 */
+	public static function paysuite_payment_matches( $morder, $data ) {
+		if ( 'MZN' !== pmpro_getOption( 'currency' ) ) {
+			return false;
+		}
+
+		if ( isset( $data['currency'] ) && 'MZN' !== strtoupper( (string) $data['currency'] ) ) {
+			return false;
+		}
+
+		if ( ! isset( $data['amount'] ) || ! is_numeric( $data['amount'] ) ) {
+			return false;
+		}
+
+		return (int) round( (float) $data['amount'] * 100 ) === (int) round( (float) $morder->total * 100 );
 	}
 
 	/*
@@ -447,7 +467,7 @@ class PMProGateway_paysuite extends PMProGateway {
 		if ( 'success' !== $morder->status && ! empty( $morder->payment_transaction_id ) ) {
 			try {
 				$data = self::paysuite_get_payment( $morder->payment_transaction_id );
-				if ( ( $data['status'] ?? '' ) === 'completed' ) {
+				if ( ( $data['status'] ?? '' ) === 'completed' && self::paysuite_payment_matches( $morder, $data ) ) {
 					self::paysuite_complete_order( $morder );
 				}
 			} catch ( \Throwable $e ) {
@@ -477,6 +497,10 @@ class PMProGateway_paysuite extends PMProGateway {
 
 		if ( 'success' === $morder->status ) {
 			return true;
+		}
+
+		if ( 'refunded' === $morder->status ) {
+			return false;
 		}
 
 		$morder->getMembershipLevel();
